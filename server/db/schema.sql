@@ -18,3 +18,9 @@ CREATE TABLE IF NOT EXISTS readings (
 );
 -- The unique constraint + four valid slots guarantees no more than four readings per user/day.
 -- The unique index also serves user/date range queries.
+
+-- Store only signed-out token IDs until their original expiry.
+CREATE TABLE IF NOT EXISTS revoked_tokens (
+  token_id UUID PRIMARY KEY,
+  expires_at TIMESTAMPTZ NOT NULL
+);

@@ -2,6 +2,8 @@
 
 Sweety is a small full-stack web application for recording up to four blood glucose readings per day and reviewing daily, month-to-date and previous-month reports. It uses React, Node.js/Express and PostgreSQL, as required by the Kenpath assessment.
 
+[Sign in](docs/screenshots/01-login.png) · [Dashboard](docs/screenshots/02-dashboard.png) · [Validation](docs/screenshots/03-validation.png) · [Empty journal](docs/screenshots/04-empty-report.png) · [Mobile](docs/screenshots/05-mobile.png)
+
 ## Features
 
 - Register with name, email and password; sign in with a hashed-password check and an 8-hour JWT session.
@@ -39,7 +41,7 @@ sweety/
 │   │   └── integration.test.js
 │   └── package.json
 ├── docs/
-│   ├── screenshots/         # Place real screenshots here after local verification
+│   ├── screenshots/         # Browser screenshots with synthetic data
 │   └── QA.md                # Acceptance checklist and recording guide
 ├── .env.example
 ├── .gitignore
@@ -61,12 +63,12 @@ Open a PowerShell terminal in the `sweety` directory. All commands below run fro
 ### 1. Install and configure
 
 ```powershell
-npm install
+npm.cmd ci
 Copy-Item .env.example .env
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ```
 
-Open `.env` in your editor and replace `JWT_SECRET` with the generated value. Leave the other example values as-is when using the default Docker setup. `npm install` creates `package-lock.json`; commit that lockfile after installing successfully. Subsequent reproducible installs can use `npm ci`.
+Open `.env` in your editor and replace `JWT_SECRET` with the generated value. Leave the other example values as-is when using the default Docker setup. The lockfile pins dependency versions. If PowerShell blocks npm.ps1, use npm.cmd for the commands below.
 
 Never commit `.env` or real passwords. The example DB password and demo credentials are development-only.
 
@@ -146,6 +148,14 @@ If `sweety_test` already exists, skip the `createdb` command. With local Postgre
 
 See [docs/QA.md](docs/QA.md) for the browser acceptance checklist, required screenshots and submission instructions.
 
+## How a reading gets saved
+
+1. ReadingForm in client/src/main.jsx checks the input. Dashboard.save chooses POST for a new reading or PUT for an edit.
+2. The API helper adds the bearer token. Authentication in server/src/app.js gets the user ID from the signed token.
+3. validateReading checks the request. The transaction locks the user row so a second write waits for the first to finish. checkSlot skips the edited row itself.
+4. PostgreSQL enforces the allowed slots and unique user, date and slot combination. A failed write rolls back.
+5. React requests fresh reports for the saved date. buildReports filters rows into the three inclusive ranges and summarize computes the metrics.
+
 ## API reference
 
 All `/api/readings` and `/api/reports` routes require `Authorization: Bearer <token>`. Authenticated users are determined from the verified token, never from a supplied `user_id`.
@@ -156,6 +166,7 @@ All `/api/readings` and `/api/reports` routes require `Authorization: Bearer <to
 | GET | `/api/meta` | Application date and time zone |
 | POST | `/api/auth/register` | Register `{name,email,password}`; returns user and token |
 | POST | `/api/auth/login` | Login `{email,password}`; returns user and token |
+| POST | `/api/auth/logout` | Revoke the current bearer token and return 204 |
 | GET | `/api/auth/me` | Current user |
 | GET | `/api/readings?date=2026-10-15&page=1&limit=20` | List own readings; date filter optional; pagination defaults to 20, max 100 |
 | POST | `/api/readings` | Create a reading |
@@ -186,14 +197,12 @@ For a selected date of 15 October 2026, the daily period is 15 October, month-to
 - A registered user may start tracking immediately. Passwords have a minimum of 8 characters and a maximum of 72 UTF-8 bytes to avoid bcrypt truncation. Email addresses are trimmed and normalized to lowercase.
 - When all four slots are taken, the fifth attempt returns the maximum-four error. When fewer than four are taken, a duplicate returns the slot-specific error. Updating a reading excludes its own ID from these checks.
 - The unique `(user_id, reading_date, slot)` constraint and the four allowed slot values jointly enforce the limit. A transaction locks the user's row before mutation to handle simultaneous requests. All read and mutation queries are user-scoped and parameterized.
-- JWTs are kept in session storage rather than local storage and expire after eight hours. Sign-out removes the token from the browser; this demo does not implement server-side token revocation.
-- The reading form submits string input to the API so the server controls validation and error messages. No medical thresholds or treatment recommendations are provided.
+- Each session has a signed JWT with a random ID and an eight-hour expiry. The server checks the signature, expiry and revoked_tokens table on each protected request. Logout stores only the revoked ID and expiry, then clears sessionStorage. Subsequent logouts clean up expired entries. If offline, the browser clears its session and warns that server revocation was unconfirmed. Run npm run db:init when upgrading an older database.
+- The form checks required fields, integer range and future dates. The server repeats validation and checks the saved slots inside the transaction. No treatment recommendations are provided.
 - This is a take-home assessment prototype, not a production medical records system. Pagination and Docker are the only selected bonuses; charts, doctor accounts, Redis and background jobs are not required and were deliberately omitted to keep scope focused.
 
-**With more time:** add automated React component/browser tests, request rate limiting, HTTP-only secure cookie authentication with CSRF protection or token revocation, production security headers and TLS, deployment CI, audit logs, database migration tooling and additional accessibility review. A real health-data deployment would require a separate privacy/security and compliance review.
+**With more time:** add automated React component/browser tests, request rate limiting, HTTP-only secure cookie authentication with CSRF protection, production security headers and TLS, deployment CI, audit logs, database migration tooling and additional accessibility review. A real health-data deployment would require a separate privacy/security and compliance review.
 
 ## Evidence and submission
 
-The initial scaffold was created with AI assistance. The recipient should review the implementation, run the complete local QA checklist, and be prepared to explain it. The archive includes milestone commits; make your own genuine review/verification commits, including the generated lockfile and actual screenshots. Do not present unverified features as tested.
-
-No production credentials or real patient data should be published. Add genuine screenshots or a 2–3 minute recording to the public GitHub repository and reply to the hiring email with the repository link and evidence.
+This project was developed with AI assistance. See [the QA notes](docs/QA.md) for local verification and submission steps. The screenshots use synthetic data. Keep .env and local database files private.

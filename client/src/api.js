@@ -2,8 +2,12 @@ export async function api(path, { token, method = 'GET', body, signal } = {}) {
   let response;
   try {
     response = await fetch(`/api${path}`, {
-      method, signal,
-      headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+      method,
+      signal,
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {})
+      },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {})
     });
   } catch (error) {
@@ -12,6 +16,10 @@ export async function api(path, { token, method = 'GET', body, signal } = {}) {
   }
   if (response.status === 204) return null;
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) { const error = new Error(data.error || 'Something went wrong. Please try again.'); error.status = response.status; throw error; }
+  if (!response.ok) {
+    const error = new Error(data.error || 'Something went wrong. Please try again.');
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
