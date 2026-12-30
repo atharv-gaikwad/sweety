@@ -1,0 +1,21 @@
+{
+  "name": "sweety-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "db:init": "node db/init.js",
+    "db:seed": "node db/seed.js",
+    "test": "node --test test/unit.test.js",
+    "test:integration": "node --test test/integration.test.js"
+  },
+  "dependencies": {
+    "bcrypt": "6.0.0",
+    "dotenv": "16.6.1",
+    "express": "4.21.2",
+    "jsonwebtoken": "9.0.2",
+    "pg": "8.16.3"
+  }
+}
