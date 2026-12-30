@@ -4,6 +4,12 @@ Sweety is a small full-stack web application for recording up to four blood gluc
 
 [Sign in](docs/screenshots/01-login.png) · [Dashboard](docs/screenshots/02-dashboard.png) · [Validation](docs/screenshots/03-validation.png) · [Empty journal](docs/screenshots/04-empty-report.png) · [Mobile](docs/screenshots/05-mobile.png)
 
+## Hosted assessment demo
+
+[Deploy Sweety to Render](https://render.com/deploy?repo=https://github.com/atharv-gaikwad/sweety)
+
+The blueprint builds React, serves it through Express and initializes a new PostgreSQL database. It generates a session secret and disables external database access. Use the assigned web service URL and register a test account with fictional details. The local seed account is not created. Use synthetic readings only. Free Render databases expire after 30 days. Deploy future updates manually.
+
 ## Features
 
 - Register with name, email and password; sign in with a hashed-password check and an 8-hour JWT session.

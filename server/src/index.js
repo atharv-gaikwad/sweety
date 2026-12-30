@@ -12,8 +12,9 @@ try {
   await pool.end();
   process.exit(1);
 }
-const server = createApp({ pool, ...config }).listen(config.port, '127.0.0.1', () =>
-  console.log(`Sweety API: http://localhost:${config.port}`)
+const host = process.env.HOST || '127.0.0.1';
+const server = createApp({ pool, ...config }).listen(config.port, host, () =>
+  console.log(`Sweety API: http://${host}:${config.port}`)
 );
 function shutdown() {
   server.close(async () => {
